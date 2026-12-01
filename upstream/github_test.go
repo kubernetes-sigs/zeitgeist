@@ -17,12 +17,15 @@ limitations under the License.
 package upstream
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/blang/semver/v4"
+	gogithub "github.com/google/go-github/v88/github"
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
 
+	"sigs.k8s.io/release-sdk/github/githubfakes"
 	"sigs.k8s.io/zeitgeist/dependency"
 )
 
@@ -161,4 +164,43 @@ func TestGithubRandomSchemeHappyPath(t *testing.T) {
 	latestVersion, err := Github{URL: "helm/helm", Scheme: dependency.Random}.LatestVersion()
 	require.NoError(t, err)
 	require.NotEmpty(t, latestVersion)
+}
+
+func TestListStableReleasesFollowsPages(t *testing.T) {
+	release := func(tag string, prerelease bool) *gogithub.RepositoryRelease {
+		return &gogithub.RepositoryRelease{TagName: &tag, Prerelease: &prerelease}
+	}
+
+	client := &githubfakes.FakeClient{}
+	client.ListReleasesReturnsOnCall(0,
+		[]*gogithub.RepositoryRelease{release("3.1.0", false), release("3.2.0rc1", true)},
+		&gogithub.Response{NextPage: 2}, nil,
+	)
+	client.ListReleasesReturnsOnCall(1,
+		[]*gogithub.RepositoryRelease{release("2.20.27", false)},
+		&gogithub.Response{NextPage: 0}, nil,
+	)
+
+	releases, err := listStableReleases(client, "owner", "repo", 100)
+	require.NoError(t, err)
+
+	tags := make([]string, 0, len(releases))
+	for _, r := range releases {
+		tags = append(tags, r.GetTagName())
+	}
+	require.Equal(t, []string{"3.1.0", "2.20.27"}, tags)
+	require.Equal(t, 2, client.ListReleasesCallCount())
+
+	_, _, _, firstOpts := client.ListReleasesArgsForCall(0)
+	require.Equal(t, 100, firstOpts.PerPage)
+	_, _, _, secondOpts := client.ListReleasesArgsForCall(1)
+	require.Equal(t, 2, secondOpts.Page)
+}
+
+func TestListStableReleasesReturnsError(t *testing.T) {
+	client := &githubfakes.FakeClient{}
+	client.ListReleasesReturns(nil, nil, errors.New("boom"))
+
+	_, err := listStableReleases(client, "owner", "repo", 100)
+	require.Error(t, err)
 }

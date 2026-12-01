@@ -17,12 +17,14 @@ limitations under the License.
 package upstream
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/blang/semver/v4"
+	gogithub "github.com/google/go-github/v88/github"
 	log "github.com/sirupsen/logrus"
 
 	"sigs.k8s.io/release-sdk/github"
@@ -125,7 +127,7 @@ func latestRelease(upstream *Github) (string, error) {
 	//
 	// Now the "latest" (date-wise) release is not the highest semver, and not necessarily the one we want
 	log.Debugf("Retrieving releases for %s/%s...", owner, repo)
-	releases, err := client.Releases(owner, repo, false)
+	releases, err := listStableReleases(client.Client(), owner, repo, maxReleasesPerPage)
 	if err != nil {
 		return "", fmt.Errorf("retrieving GitHub releases: %w", err)
 	}
@@ -187,6 +189,37 @@ func latestRelease(upstream *Github) (string, error) {
 		return highestAlphanumericVersion(tags)
 	default:
 		return selectHighestVersion(upstream.Constraints, expectedRange, tags)
+	}
+}
+
+// maxReleasesPerPage is the largest page size GitHub's list releases endpoint accepts.
+const maxReleasesPerPage = 100
+
+// listStableReleases returns every non-prerelease release of owner/repo.
+// release-sdk's Releases only fetches the first page (30 by default), which
+// misses older release lines when a repo publishes many releases or prereleases.
+func listStableReleases(
+	client github.Client, owner, repo string, perPage int,
+) ([]*gogithub.RepositoryRelease, error) {
+	opts := &gogithub.ListOptions{PerPage: perPage}
+	var releases []*gogithub.RepositoryRelease
+
+	for {
+		page, resp, err := client.ListReleases(context.Background(), owner, repo, opts)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, release := range page {
+			if !release.GetPrerelease() {
+				releases = append(releases, release)
+			}
+		}
+
+		if resp.NextPage == 0 {
+			return releases, nil
+		}
+		opts.Page = resp.NextPage
 	}
 }
 
