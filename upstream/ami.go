@@ -85,13 +85,15 @@ func (upstream AMI) LatestVersion() (string, error) {
 		Filters: filters,
 	}
 
-	// Do the actual API call
-	result, err := upstream.ServiceClient.DescribeImages(context.Background(), input)
-	if err != nil {
-		return "", err
+	var images []types.Image
+	paginator := ec2.NewDescribeImagesPaginator(upstream.ServiceClient, input)
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(context.Background())
+		if err != nil {
+			return "", err
+		}
+		images = append(images, page.Images...)
 	}
-
-	images := result.Images
 
 	// Sort images by creation time, so we can return the latest
 	sort.Slice(images, func(i, j int) bool { return *images[i].CreationDate > *images[j].CreationDate })

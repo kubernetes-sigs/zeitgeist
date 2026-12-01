@@ -99,14 +99,19 @@ func (upstream EKSAddon) LatestVersion() (string, error) {
 		input.KubernetesVersion = &upstream.KubernetesVersion
 	}
 
-	result, err := upstream.ServiceClient.DescribeAddonVersions(context.Background(), input)
-	if err != nil {
-		return "", fmt.Errorf("retrieving EKS addon versions for %q: %w", upstream.AddonName, err)
+	var addons []ekstypes.AddonInfo
+	paginator := eks.NewDescribeAddonVersionsPaginator(upstream.ServiceClient, input)
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(context.Background())
+		if err != nil {
+			return "", fmt.Errorf("retrieving EKS addon versions for %q: %w", upstream.AddonName, err)
+		}
+		addons = append(addons, page.Addons...)
 	}
 
 	allVersions := make([]string, 0)
 	candidateVersions := make([]string, 0)
-	for _, addon := range result.Addons {
+	for _, addon := range addons {
 		for _, addonVersion := range addon.AddonVersions {
 			if addonVersion.AddonVersion == nil {
 				continue

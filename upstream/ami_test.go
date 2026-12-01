@@ -107,3 +107,25 @@ func TestGetAMI(t *testing.T) {
 		})
 	}
 }
+
+func TestGetAMIFollowsPages(t *testing.T) {
+	client := mockEc2Api(func(_ context.Context, params *ec2.DescribeImagesInput, _ ...func(*ec2.Options)) (*ec2.DescribeImagesOutput, error) {
+		if params.NextToken == nil {
+			return &ec2.DescribeImagesOutput{
+				Images: []types.Image{
+					{CreationDate: aws.String("2019-05-10T13:17:12.000Z"), ImageId: aws.String("ami-old")},
+				},
+				NextToken: aws.String("page-2"),
+			}, nil
+		}
+		return &ec2.DescribeImagesOutput{
+			Images: []types.Image{
+				{CreationDate: aws.String("2019-05-12T13:17:12.000Z"), ImageId: aws.String("ami-new")},
+			},
+		}, nil
+	})
+
+	latest, err := AMI{Owner: "123456789012", Name: "image-*", ServiceClient: client}.LatestVersion()
+	require.NoError(t, err)
+	require.Equal(t, "ami-new", latest)
+}

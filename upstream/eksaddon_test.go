@@ -276,3 +276,21 @@ func TestUnserialiseEKSAddonFromMap(t *testing.T) {
 		require.Equal(t, "vpc-cni", u.AddonName)
 	}
 }
+
+func TestEKSAddonFollowsPages(t *testing.T) {
+	client := mockEKSAddonAPI(func(_ context.Context, params *eks.DescribeAddonVersionsInput, _ ...func(*eks.Options)) (*eks.DescribeAddonVersionsOutput, error) {
+		if params.NextToken == nil {
+			return &eks.DescribeAddonVersionsOutput{
+				Addons:    []ekstypes.AddonInfo{{AddonVersions: addonVersions("v1.1.0-eksbuild.1")}},
+				NextToken: aws.String("page-2"),
+			}, nil
+		}
+		return &eks.DescribeAddonVersionsOutput{
+			Addons: []ekstypes.AddonInfo{{AddonVersions: addonVersions("v1.2.0-eksbuild.1")}},
+		}, nil
+	})
+
+	latest, err := EKSAddon{AddonName: "vpc-cni", Latest: true, ServiceClient: client}.LatestVersion()
+	require.NoError(t, err)
+	require.Equal(t, "v1.2.0-eksbuild.1", latest)
+}
