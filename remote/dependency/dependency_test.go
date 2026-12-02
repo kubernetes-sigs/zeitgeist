@@ -217,6 +217,18 @@ func TestCheckUpstreamVersionsTolerant(t *testing.T) {
 	}
 }
 
+func TestDecodeUpstreamBooleans(t *testing.T) {
+	var eksAddon upstream.EKSAddon
+	require.NoError(t, decodeUpstream(map[string]string{"addonName": "vpc-cni", "latest": "true"}, &eksAddon))
+	require.True(t, eksAddon.Latest)
+	require.Equal(t, "vpc-cni", eksAddon.AddonName)
+
+	var ct upstream.Container
+	require.NoError(t, decodeUpstream(map[string]string{"registry": "a/b", "prereleases": "true"}, &ct))
+	require.True(t, ct.Prereleases)
+	require.Error(t, decodeUpstream(map[string]string{"prereleases": "maybe"}, &ct))
+}
+
 func TestFormatVersion(t *testing.T) {
 	tests := []struct {
 		name     string

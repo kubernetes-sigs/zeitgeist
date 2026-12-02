@@ -286,7 +286,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.DummyFlavour:
 			var d upstream.Dummy
 
-			decodeErr := mapstructure.Decode(up, &d)
+			decodeErr := decodeUpstream(up, &d)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -295,7 +295,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.GithubFlavour:
 			var gh upstream.Github
 
-			decodeErr := mapstructure.Decode(up, &gh)
+			decodeErr := decodeUpstream(up, &gh)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -306,7 +306,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.GitLabFlavour:
 			var gl upstream.GitLab
 
-			decodeErr := mapstructure.Decode(up, &gl)
+			decodeErr := decodeUpstream(up, &gl)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -317,7 +317,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.HelmFlavour:
 			var h upstream.Helm
 
-			decodeErr := mapstructure.Decode(up, &h)
+			decodeErr := decodeUpstream(up, &h)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -328,7 +328,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.AMIFlavour:
 			var ami upstream.AMI
 
-			decodeErr := mapstructure.Decode(up, &ami)
+			decodeErr := decodeUpstream(up, &ami)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -339,7 +339,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.ContainerFlavour:
 			var ct upstream.Container
 
-			decodeErr := mapstructure.Decode(up, &ct)
+			decodeErr := decodeUpstream(up, &ct)
 			if decodeErr != nil {
 				log.Debug("errr decoding")
 				return nil, decodeErr
@@ -351,7 +351,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.EKSFlavour:
 			var eks upstream.EKS
 
-			decodeErr := mapstructure.Decode(up, &eks)
+			decodeErr := decodeUpstream(up, &eks)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -360,7 +360,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.EKSAddonFlavour:
 			var eksAddon upstream.EKSAddon
 
-			decodeErr := mapstructure.Decode(up, &eksAddon)
+			decodeErr := decodeUpstream(up, &eksAddon)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -371,7 +371,7 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 		case upstream.SSMFlavour:
 			var ssm upstream.SSM
 
-			decodeErr := mapstructure.Decode(up, &ssm)
+			decodeErr := decodeUpstream(up, &ssm)
 			if decodeErr != nil {
 				return nil, decodeErr
 			}
@@ -403,6 +403,20 @@ func (c *RemoteClient) CheckUpstreamVersions(deps []*deppkg.Dependency) ([]deppk
 	}
 
 	return versionUpdates, nil
+}
+
+// decodeUpstream decodes an upstream's configuration into its concrete type.
+// Upstream values are all strings in the YAML map, so weak typing is needed
+// for non-string fields, e.g. `latest: true` or `prereleases: true`.
+func decodeUpstream(up map[string]string, out interface{}) error {
+	decoder, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
+		WeaklyTypedInput: true,
+		Result:           out,
+	})
+	if err != nil {
+		return err
+	}
+	return decoder.Decode(up)
 }
 
 // formatVersion preserves the string formatting from the template and ensures the version

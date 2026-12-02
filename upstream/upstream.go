@@ -108,7 +108,7 @@ func highestAlphanumericVersion(versions []string) (string, error) {
 	return highest, nil
 }
 
-func selectHighestVersion(constraints string, expectedRange semver.Range, tags []string) (string, error) {
+func selectHighestVersion(constraints string, expectedRange semver.Range, tags []string, allowPrereleases bool) (string, error) {
 	var candidateVersion semver.Version
 	candidateVersionString := "" // keep the version string separately as it may contain a leading `v`
 	for _, tag := range tags {
@@ -116,6 +116,11 @@ func selectHighestVersion(constraints string, expectedRange semver.Range, tags [
 		version, err := helpers.TagStringToSemver(tag)
 		if err != nil {
 			log.Debugf("Error parsing version %s (%#v) as semver, cannot validate semver constraints", tag, err)
+			continue
+		}
+
+		if !allowPrereleases && len(version.Pre) > 0 {
+			log.Debugf("Skipping semver prerelease: %s", tag)
 			continue
 		}
 

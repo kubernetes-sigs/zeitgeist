@@ -47,6 +47,10 @@ type Github struct {
 	// Only for the alpha and random schemes, use Constraints for semver
 	Filter string
 
+	// Optional: also consider prereleases (e.g. 1.2.0-rc.1, or releases flagged as prereleases)
+	// Only for the semver scheme
+	Prereleases bool
+
 	// If branch is specified, the version should be a commit SHA
 	// Will look for new commits on the branch
 	Branch string
@@ -127,7 +131,7 @@ func latestRelease(upstream *Github) (string, error) {
 	//
 	// Now the "latest" (date-wise) release is not the highest semver, and not necessarily the one we want
 	log.Debugf("Retrieving releases for %s/%s...", owner, repo)
-	releases, err := listStableReleases(client.Client(), owner, repo, maxReleasesPerPage)
+	releases, err := listReleases(client.Client(), owner, repo, upstream.Prereleases)
 	if err != nil {
 		return "", fmt.Errorf("retrieving GitHub releases: %w", err)
 	}
@@ -188,20 +192,21 @@ func latestRelease(upstream *Github) (string, error) {
 	case dependency.Alpha:
 		return highestAlphanumericVersion(tags)
 	default:
-		return selectHighestVersion(upstream.Constraints, expectedRange, tags)
+		return selectHighestVersion(upstream.Constraints, expectedRange, tags, upstream.Prereleases)
 	}
 }
 
 // maxReleasesPerPage is the largest page size GitHub's list releases endpoint accepts.
 const maxReleasesPerPage = 100
 
-// listStableReleases returns every non-prerelease release of owner/repo.
+// listReleases returns every release of owner/repo, skipping those flagged as
+// prereleases unless includePrereleases is set.
 // release-sdk's Releases only fetches the first page (30 by default), which
 // misses older release lines when a repo publishes many releases or prereleases.
-func listStableReleases(
-	client github.Client, owner, repo string, perPage int,
+func listReleases(
+	client github.Client, owner, repo string, includePrereleases bool,
 ) ([]*gogithub.RepositoryRelease, error) {
-	opts := &gogithub.ListOptions{PerPage: perPage}
+	opts := &gogithub.ListOptions{PerPage: maxReleasesPerPage}
 	var releases []*gogithub.RepositoryRelease
 
 	for {
@@ -211,7 +216,7 @@ func listStableReleases(
 		}
 
 		for _, release := range page {
-			if !release.GetPrerelease() {
+			if includePrereleases || !release.GetPrerelease() {
 				releases = append(releases, release)
 			}
 		}

@@ -40,6 +40,9 @@ type Container struct {
 	// Optional: regexp that tags must match, e.g. -alpine$
 	// Only for the alpha scheme, use Constraints for semver
 	Filter string
+	// Optional: also consider prerelease tags, e.g. 1.2.0-rc.1
+	// Only for the semver scheme
+	Prereleases bool
 	// Version scheme of the dependency, used to order tags.
 	// Set from the dependency itself rather than from the upstream configuration.
 	Scheme dependency.VersionScheme `mapstructure:"-"`
@@ -71,10 +74,11 @@ func (upstream Container) LatestVersion() (string, error) {
 	if upstream.Scheme == dependency.Alpha {
 		return highestAlphanumericVersion(tags)
 	}
-	return highestSemverTag(upstream.Constraints, tags)
+	return highestSemverTag(upstream.Constraints, tags, upstream.Prereleases)
 }
 
-func highestSemverTag(constraints string, tags []string) (string, error) {
+// highestSemverTag returns the highest semver tag matching constraints
+func highestSemverTag(constraints string, tags []string, allowPrereleases bool) (string, error) {
 	semverConstraints := constraints
 	if semverConstraints == "" {
 		// If no range is passed, just use the broadest possible range
@@ -117,6 +121,10 @@ func highestSemverTag(constraints string, tags []string) (string, error) {
 
 	// find first version matching constraints
 	for _, version := range versions {
+		if !allowPrereleases && len(version.parsed.Pre) > 0 {
+			log.Debugf("Skipping semver prerelease: %s", version.orig)
+			continue
+		}
 		if !expectedRange(version.parsed) {
 			log.Debugf("Skipping release not matching range constraints (%s): %s", constraints, version.parsed.String())
 			continue

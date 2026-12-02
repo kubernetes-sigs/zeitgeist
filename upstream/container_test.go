@@ -59,16 +59,31 @@ func TestHighestAlphanumericTag(t *testing.T) {
 func TestHighestSemverTag(t *testing.T) {
 	tags := []string{"1.0.0", "v2.1.0", "2.1.0", "latest", "2026-08-01-00-00-abcdef0", "3.0.0"}
 
-	latest, err := highestSemverTag("", tags)
+	latest, err := highestSemverTag("", tags, false)
 	require.NoError(t, err)
 	require.Equal(t, "3.0.0", latest)
 
-	latest, err = highestSemverTag("< 3.0.0", tags)
+	latest, err = highestSemverTag("< 3.0.0", tags, false)
 	require.NoError(t, err)
 	require.Equal(t, "2.1.0", latest)
 
-	_, err = highestSemverTag("", []string{"main"})
+	_, err = highestSemverTag("", []string{"main"}, false)
 	require.Error(t, err)
+}
+
+func TestHighestSemverTagSkipsPrereleases(t *testing.T) {
+	tags := []string{"v0.65.3", "v0.65.3.1", "v0.66.0-beta", "v0.66.0-RC1"}
+
+	latest, err := highestSemverTag("", tags, false)
+	require.NoError(t, err)
+	require.Equal(t, "v0.65.3", latest)
+
+	_, err = highestSemverTag("", []string{"v1.0.0-rc.1"}, false)
+	require.Error(t, err)
+
+	latest, err = highestSemverTag("", tags, true)
+	require.NoError(t, err)
+	require.Equal(t, "v0.66.0-beta", latest)
 }
 
 func TestContainerRandomSchemeUnsupported(t *testing.T) {

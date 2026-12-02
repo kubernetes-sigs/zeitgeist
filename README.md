@@ -287,6 +287,24 @@ Not all upstreams support all schemes! For example, AMIs have a very specific na
 
 `helm` only supports `semver`, as [Helm requires chart versions to be semver](https://helm.sh/docs/topics/charts/). Short versions such as `1.2` or `v1.2` are accepted.
 
+## Prereleases
+
+Zeitgeist suggests "official" releases by default, and skips prereleases such as `1.2.0-beta` or `v1.2.0-rc.1`.
+
+The `github` upstream also skips releases marked as prereleases, and `helm` skips charts annotated with `artifacthub.io/prerelease`. The exception is `eks-addon`, whose `-eksbuild.N` suffix denotes stable builds.
+
+If you _do_ want to include prereleases, set `prereleases: true` on a `github`, `gitlab`, `container` or `helm` upstream (`semver` scheme only):
+
+```yaml
+dependencies:
+- name: metabase
+  version: v0.66.0-beta
+  upstream:
+    flavour: container
+    registry: metabase/metabase
+    prereleases: true
+```
+
 ### Filtering versions
 
 With the `alpha` and `random` schemes, the `github`, `gitlab` and `container` upstreams accept an optional `filter`: a [Go regular expression](https://pkg.go.dev/regexp/syntax) that release or tag names must match to be considered. The match is unanchored, so use `^` and `$` to match whole names.

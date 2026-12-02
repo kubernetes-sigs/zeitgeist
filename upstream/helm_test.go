@@ -231,6 +231,21 @@ func TestHelmHappyPathWithPrelease(t *testing.T) {
 	require.Equal(t, "0.1.0", latestVersion)
 }
 
+func TestHelmPrereleasesAllowed(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(helmHandler))
+	defer server.Close()
+
+	h := Helm{
+		Repo:        server.URL,
+		Chart:       "dependency-three",
+		Prereleases: true,
+	}
+
+	latestVersion, err := h.LatestVersion()
+	require.NoError(t, err)
+	require.Equal(t, "0.2.0-beta.0", latestVersion)
+}
+
 func TestHelmShortVersions(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(helmHandler))
 	defer server.Close()
