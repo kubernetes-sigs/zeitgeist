@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	log "github.com/sirupsen/logrus"
@@ -138,6 +139,19 @@ func (decoded *Dependency) UnmarshalYAML(unmarshal func(interface{}) error) erro
 		}
 		if _, err := regexp.Compile(filter); err != nil {
 			return fmt.Errorf("dependency %s is invalid: upstream `filter` is not a valid regexp: %w", d.Name, err)
+		}
+	}
+
+	// Validate upstream prereleases
+	if prereleases, ok := d.Upstream["prereleases"]; ok {
+		if _, err := strconv.ParseBool(prereleases); err != nil {
+			return fmt.Errorf("dependency %s is invalid: upstream `prereleases` must be a boolean: %w", d.Name, err)
+		}
+		if d.Scheme != Semver {
+			return fmt.Errorf(
+				"dependency %s is invalid: upstream `prereleases` is only supported for the semver scheme",
+				d.Name,
+			)
 		}
 	}
 

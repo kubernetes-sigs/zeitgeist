@@ -121,7 +121,7 @@ func TestSelectHighestVersionOrdered(t *testing.T) {
 		"v1.31.4",
 		"v1.29.2",
 	}
-	v, err := selectHighestVersion(gh.Constraints, expectedRange, tags)
+	v, err := selectHighestVersion(gh.Constraints, expectedRange, tags, false)
 	require.NoError(t, err)
 	require.Equal(t, "v1.32.2", v)
 }
@@ -138,7 +138,7 @@ func TestSelectHighestVersionOrderedWithConstraints(t *testing.T) {
 		"v1.31.4",
 		"v1.29.2",
 	}
-	v, err := selectHighestVersion(gh.Constraints, expectedRange, tags)
+	v, err := selectHighestVersion(gh.Constraints, expectedRange, tags, false)
 	require.NoError(t, err)
 	require.Equal(t, "v1.29.2", v)
 }
@@ -155,9 +155,26 @@ func TestSelectHighestVersionUnorderedWithConstraints(t *testing.T) {
 		"v1.29.2",
 		"v1.32.2",
 	}
-	v, err := selectHighestVersion(gh.Constraints, expectedRange, tags)
+	v, err := selectHighestVersion(gh.Constraints, expectedRange, tags, false)
 	require.NoError(t, err)
 	require.Equal(t, "v1.29.2", v)
+}
+
+func TestSelectHighestVersionPrereleases(t *testing.T) {
+	expectedRange, err := semver.ParseRange(DefaultSemVerConstraints)
+	require.NoError(t, err)
+	tags := []string{"v1.31.4", "v1.32.0-rc.1", "v1.32.0-eksbuild.1"}
+
+	v, err := selectHighestVersion("", expectedRange, tags, false)
+	require.NoError(t, err)
+	require.Equal(t, "v1.31.4", v)
+
+	v, err = selectHighestVersion("", expectedRange, tags, true)
+	require.NoError(t, err)
+	require.Equal(t, "v1.32.0-rc.1", v)
+
+	_, err = selectHighestVersion("", expectedRange, []string{"v1.32.0-rc.1"}, false)
+	require.Error(t, err)
 }
 
 func TestGithubRandomSchemeHappyPath(t *testing.T) {
@@ -181,7 +198,7 @@ func TestListStableReleasesFollowsPages(t *testing.T) {
 		&gogithub.Response{NextPage: 0}, nil,
 	)
 
-	releases, err := listStableReleases(client, "owner", "repo", 100)
+	releases, err := listReleases(client, "owner", "repo", false)
 	require.NoError(t, err)
 
 	tags := make([]string, 0, len(releases))
@@ -197,10 +214,26 @@ func TestListStableReleasesFollowsPages(t *testing.T) {
 	require.Equal(t, 2, secondOpts.Page)
 }
 
+func TestListReleasesIncludesPrereleases(t *testing.T) {
+	release := func(tag string, prerelease bool) *gogithub.RepositoryRelease {
+		return &gogithub.RepositoryRelease{TagName: &tag, Prerelease: &prerelease}
+	}
+
+	client := &githubfakes.FakeClient{}
+	client.ListReleasesReturns(
+		[]*gogithub.RepositoryRelease{release("3.1.0", false), release("3.2.0rc1", true)},
+		&gogithub.Response{NextPage: 0}, nil,
+	)
+
+	releases, err := listReleases(client, "owner", "repo", true)
+	require.NoError(t, err)
+	require.Len(t, releases, 2)
+}
+
 func TestListStableReleasesReturnsError(t *testing.T) {
 	client := &githubfakes.FakeClient{}
 	client.ListReleasesReturns(nil, nil, errors.New("boom"))
 
-	_, err := listStableReleases(client, "owner", "repo", 100)
+	_, err := listReleases(client, "owner", "repo", false)
 	require.Error(t, err)
 }

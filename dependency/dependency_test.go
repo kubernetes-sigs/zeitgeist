@@ -141,6 +141,7 @@ func TestDeserialising(t *testing.T) {
 		"name: test\nversion: 100",
 		"name: test\nversion: abc\nscheme: alpha\nupstream:\n  flavour: github\n  url: a/b\n  filter: ^release-",
 		"name: test\nversion: abc\nscheme: random\nupstream:\n  flavour: gitlab\n  url: a/b\n  filter: ^release-",
+		"name: test\nversion: 1.0.0\nupstream:\n  flavour: container\n  registry: a/b\n  prereleases: true",
 	}
 
 	for _, valid := range validYamls {
@@ -165,6 +166,20 @@ func TestDeserialisingInvalidFilter(t *testing.T) {
 
 		err := yaml.Unmarshal([]byte(invalid), &d)
 		require.ErrorContains(t, err, "upstream `filter`", name)
+	}
+}
+
+func TestDeserialisingInvalidPrereleases(t *testing.T) {
+	invalidYamls := map[string]string{
+		"not a boolean": "name: test\nversion: 1.0.0\nupstream:\n  flavour: container\n  registry: a/b\n  prereleases: maybe",
+		"alpha scheme":  "name: test\nversion: abc\nscheme: alpha\nupstream:\n  flavour: github\n  url: a/b\n  prereleases: true",
+	}
+
+	for name, invalid := range invalidYamls {
+		var d Dependency
+
+		err := yaml.Unmarshal([]byte(invalid), &d)
+		require.ErrorContains(t, err, "upstream `prereleases`", name)
 	}
 }
 

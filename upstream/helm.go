@@ -46,6 +46,10 @@ type Helm struct {
 	// Will have no effect if the dependency does not follow Semver
 	Constraints string
 
+	// Optional: also consider prereleases, both semver (e.g. 1.2.0-rc.1)
+	// and annotated with artifacthub.io/prerelease
+	Prereleases bool
+
 	// Version scheme of the dependency, used to order chart versions.
 	// Set from the dependency itself rather than from the upstream configuration.
 	Scheme dependency.VersionScheme `mapstructure:"-"`
@@ -142,7 +146,7 @@ func latestChartVersion(upstream Helm) (string, error) {
 	stableVersions := make([]string, 0, len(chartVersions))
 	for _, chartVersion := range chartVersions {
 		prerelease, err := strconv.ParseBool(chartVersion.Annotations["artifacthub.io/prerelease"])
-		if err == nil && prerelease {
+		if err == nil && prerelease && !upstream.Prereleases {
 			log.Debugf("Skipping annotated prerelease: %s\n", chartVersion.Version)
 			continue
 		}
@@ -157,7 +161,7 @@ func latestChartVersion(upstream Helm) (string, error) {
 			log.Debugf("Error parsing version %s (%#v) as semver, skipping", stableVersion, err)
 			continue
 		}
-		if len(version.Pre) > 0 {
+		if len(version.Pre) > 0 && !upstream.Prereleases {
 			log.Debugf("Skipping semver prerelease: %s\n", stableVersion)
 			continue
 		}

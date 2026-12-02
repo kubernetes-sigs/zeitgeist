@@ -47,6 +47,10 @@ type GitLab struct {
 	// Only for the alpha and random schemes, use Constraints for semver
 	Filter string
 
+	// Optional: also consider prereleases (e.g. 1.2.0-rc.1, or releases flagged as prereleases)
+	// Only for the semver scheme
+	Prereleases bool
+
 	// If branch is specified, the version should be a commit SHA
 	// Will look for new commits on the branch
 	Branch string
@@ -162,7 +166,7 @@ func latestGitLabRelease(upstream *GitLab) (string, error) {
 	if upstream.Scheme == dependency.Alpha {
 		return highestAlphanumericVersion(tags)
 	}
-	return selectHighestVersion(upstream.Constraints, expectedRange, tags)
+	return selectHighestVersion(upstream.Constraints, expectedRange, tags, upstream.Prereleases)
 }
 
 // mostRecentGitLabRelease returns the tag of the most recently released release matching the filter,

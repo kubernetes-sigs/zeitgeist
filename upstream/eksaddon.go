@@ -131,7 +131,7 @@ func (upstream EKSAddon) LatestVersion() (string, error) {
 		return "", fmt.Errorf("no default (current) version found for EKS addon %q; set kubernetesVersion, or set latest: true to consider the highest available version instead", upstream.AddonName)
 	}
 
-	return selectHighestVersion(semverConstraints, expectedRange, candidateVersions)
+	return selectHighestVersion(semverConstraints, expectedRange, candidateVersions, true)
 }
 
 // isDefaultVersion returns whether AWS marks this add-on version as the
