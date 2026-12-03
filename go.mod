@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.2
 	github.com/aws/aws-sdk-go-v2/config v1.33.23
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.350.2
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.351.0
 	github.com/aws/aws-sdk-go-v2/service/eks v1.105.8
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.84.2
 	github.com/blang/semver/v4 v4.0.0
