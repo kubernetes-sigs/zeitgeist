@@ -22,7 +22,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	gogitlab "gitlab.com/gitlab-org/api/client-go/v2"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func TestUnserialiseGitLab(t *testing.T) {
