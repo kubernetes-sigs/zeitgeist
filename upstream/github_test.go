@@ -23,7 +23,7 @@ import (
 	"github.com/blang/semver/v4"
 	gogithub "github.com/google/go-github/v88/github"
 	"github.com/stretchr/testify/require"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"sigs.k8s.io/release-sdk/github/githubfakes"
 	"sigs.k8s.io/zeitgeist/dependency"
