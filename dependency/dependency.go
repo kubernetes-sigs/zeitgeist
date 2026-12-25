@@ -29,7 +29,7 @@ import (
 	"strings"
 
 	log "github.com/sirupsen/logrus"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // Client holds any client that is needed.
